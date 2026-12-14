@@ -43,9 +43,9 @@ const (
 // Locator.ScrollIntoViewIfNeeded() silently no-ops (strict-mode violation) on
 // an ambiguous locator, so the widget (and bioEditBtn within it) never mounts.
 const (
-	bioSection  = "#lazyProfileSummary"
-	bioEditBtn  = "//span[contains(@class,'widgetTitle') and contains(normalize-space(),'rofile summary')]/following-sibling::span[contains(@class,'edit') and contains(@class,'icon')]"
-	bioTextarea = "#profileSummaryTxt"
+	bioSection  = "#profileSummary"
+	bioEditBtn  = "(//span[contains(@class,'widgetTitle') and contains(normalize-space(),'rofile summary')]/ancestor::div[.//span[contains(@class,'edit-icon')]][1]//span[contains(@class,'edit-icon')])[1]"
+	bioTextarea = "#FIELD_GPT_TEXTAREA_EDIT"
 	bioSaveBtn  = "//button[normalize-space()='Save']"
 
 	// bioQuickLink is the sidebar "Quick links" jump-nav entry for the Profile

@@ -340,6 +340,10 @@ func (c *Client) checkStatus() StatusResult {
 		return StatusResult{Reason: err.Error()}
 	}
 
+	// Naukri redirects an expired session to the login page asynchronously,
+	// so the URL right after DOMContentLoaded may still be the profile URL.
+	// Wait for the redirect to settle before deciding.
+	c.waitForRedirectToSettle()
 	if strings.Contains(c.page.URL(), "nlogin") {
 		return StatusResult{Reason: "redirected to login page"}
 	}
@@ -348,6 +352,9 @@ func (c *Client) checkStatus() StatusResult {
 		Timeout: playwright.Float(10_000),
 	})
 	if err != nil {
+		if strings.Contains(c.page.URL(), "nlogin") {
+			return StatusResult{Reason: "redirected to login page"}
+		}
 		if isTimeout(err) {
 			return StatusResult{Reason: "timed out loading profile page"}
 		}
@@ -602,6 +609,7 @@ func (c *Client) ensureLoggedIn() error {
 		return fmt.Errorf("navigating to profile page: %w", err)
 	}
 
+	c.waitForRedirectToSettle()
 	if strings.Contains(c.page.URL(), "nlogin") {
 		if c.email == "" || c.password == "" {
 			return newSessionExpiredError("Session expired and no credentials available for re-login")
@@ -620,6 +628,16 @@ func (c *Client) ensureLoggedIn() error {
 
 	c.closePopups()
 	return nil
+}
+
+// waitForRedirectToSettle gives a pending client-side redirect (e.g. to the
+// login page) a chance to finish. Best effort: a timeout here is not an error,
+// the caller checks the URL either way.
+func (c *Client) waitForRedirectToSettle() {
+	_ = c.page.WaitForLoadState(playwright.PageWaitForLoadStateOptions{
+		State:   playwright.LoadStateNetworkidle,
+		Timeout: playwright.Float(8_000),
+	})
 }
 
 func (c *Client) openSkillsEditor() error {
